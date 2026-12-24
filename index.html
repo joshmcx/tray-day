@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tray Day prototype</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tray Day">
+<meta name="description" content="A playable 3D sledding game for a phone held upright. Pull back a slingshot to launch a capybara on a cafeteria tray, tuck on the way down, time a boost, ride ice, powder and big jumps, pick a route, clear ridges, collect coins and buy slingshot, sled, boost and income upgrades. Drawn like an old ski poster: flat sunset colours, banded snow and a big low sun, with a panel of tuning sliders. Also known as a distance launcher or downhill sled game prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=League+Gothic&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Snowy hill"></canvas>
+<div id="loading">Waxing the tray</div>
+
+<main class="ui" id="home">
+  <div class="row"><span class="pill num"><span class="coin"></span><span id="coins">0</span></span><button class="small" id="tune">Tune</button></div>
+  <h1>Tray Day</h1>
+  <div id="goalbox"><div class="row"><button id="prev" aria-label="Previous hill">&lsaquo;</button><h2 id="hill"></h2><button id="next" aria-label="Next hill">&rsaquo;</button></div><div id="goal"></div><div id="wind" hidden></div></div>
+  <div class="row" id="modes"><button id="wild" class="small">Wild ride</button><button id="tenx" class="small" aria-pressed="false">10x coins: off</button></div>
+  <div id="unlock" role="status"></div>
+  <div id="hint"></div>
+  <div id="shop"></div>
+  <div id="power" class="num"></div>
+</main>
+
+<section class="ui" id="hud">
+  <div class="row"><span class="pill num"><span class="coin"></span><span id="got">0</span></span><span id="dist" class="num">0 m</span><button class="small" id="quit">End</button></div>
+  <div id="say" role="status"></div>
+  <div id="progress"><div id="fill"></div><div id="marks"></div><span id="bestmark">Best</span></div>
+  <div id="speed" class="pill num"><span id="mph">0</span> mph</div>
+  <div id="pads" class="num">
+    <div class="side left"><button class="tuck" tabindex="-1"><span>Tuck</span><kbd>&darr;</kbd></button></div>
+    <div class="mid"><div id="steer" aria-hidden="true"><svg viewBox="0 0 120 40"><path d="M26 6 10 20l16 14M94 6l16 14-16 14M22 20h76"/></svg>Steer</div><div id="boost"><span id="b-text">Boost</span><i></i></div></div>
+    <div class="side right"><button class="tuck" tabindex="-1"><span>Tuck</span><kbd>&darr;</kbd></button></div>
+  </div>
+</section>
+
+<section class="ui" id="result">
+  <div id="card"><h2 id="r-title"></h2><div id="r-dist" class="num"></div><p id="r-note"></p><div id="r-stats"></div><dl id="r-lines"></dl><div class="num" id="r-total"></div><button id="again">Again</button></div>
+</section>
+
+<dialog id="panel">
+  <h2>Tune the feel</h2>
+  <p>Move a slider, close this, and launch. Changes are saved on this device.</p>
+  <div id="sliders"></div>
+  <div class="acts"><button id="defaults">Default numbers</button><button id="copy">Copy my changes</button><button id="mute">Sound on</button><button id="wipe">Start over</button><button id="close" style="grid-column:1/-1">Done</button></div>
+  <p id="copied" role="status"></p>
+</dialog>
+
+<dialog id="undone">
+  <h2>We went back a version</h2>
+  <p>This phone has coins, upgrades and hills from the version we took out. Keep them, or play from the beginning?</p>
+  <div class="acts"><button id="u-keep">Keep it all</button><button id="u-fresh">Start fresh</button></div>
+</dialog>
+
+<script src="lib/three.min.js"></script>
+<script src="js/tuning.js"></script>
+<script src="js/types.js"></script>
+<script src="js/course.js"></script>
+<script src="js/run.js"></script>
+<script src="js/economy.js"></script>
+<script src="js/view.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

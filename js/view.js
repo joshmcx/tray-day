@@ -353,6 +353,9 @@
       TD.view.size();
     },
 
+    // Draw with fewer pixels when a device can't keep up. 1 is full sharpness.
+    quality(q) { gl.setPixelRatio(Math.max(.75, Math.min(2, devicePixelRatio || 1) * q)); night.userData.stars.material.size = 3.2 * gl.getPixelRatio(); TD.view.size(); },
+
     size() {
       const w = innerWidth, h = innerHeight;
       gl.setSize(w, h, false); cam.aspect = w / h;

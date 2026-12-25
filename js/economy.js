@@ -70,7 +70,10 @@
     const s = TD.stats(), w = TD.wind();
     return Object.assign(s, { launch: s.launch * (1 + w), friction: s.friction * (1 - w) });
   };
-  TD.price = id => Math.round(TD.T.priceStart * TD.T.priceGrowth ** TD.save.levels[id]);
+  TD.price = id => {
+    const T = TD.T, level = TD.save.levels[id], early = Math.min(level, T.priceEase);
+    return Math.round(T.priceStart * T.priceGrowth ** early * T.priceGrowthLate ** (level - early));
+  };
   TD.buy = id => {
     const cost = TD.price(id);
     if (TD.save.coins < cost) return false;
@@ -92,13 +95,17 @@
     const fresh = course.ridges.filter(r => r.s < metres && r.s >= old).length;
     if (fresh) lines.push([fresh > 1 ? `${fresh} new ridges cleared` : 'New ridge cleared', fresh * T.ridgeBonus * course.hillNumber]);
     if (run.finished) lines.push(['Reached the bottom', T.finishBonus * course.hillNumber]);
+    const further = TD.save.wild ? 0 : run.bestJump - (TD.save.bestJump || 0);
+    if (further >= 10) lines.push(['New longest jump', further * T.jumpBonus * k]);
     for (const l of lines) l[1] = Math.round(l[1]);
     if (TD.save.tenX) lines.push(['10x test switch', lines.reduce((a, l) => a + l[1], 0) * 9]);
     const total = lines.reduce((a, l) => a + l[1], 0);
     TD.records()[course.hillNumber] = Math.max(old, metres);
     if (TD.save.wild) return { metres, lines: lines.slice(0, 0), total: 0, record: metres > old && old > 0, fresh, finished: run.finished, wild: true };
-    TD.save.dry = metres >= old + T.windGain || run.finished ? 0 : TD.save.dry + 1;
-    const S = TD.save, boostRecord = run.bestBoost > (S.bestBoost || 0), jumpRecord = run.bestJump > (S.bestJump || 0);
+    // The tailwind eases off when you get somewhere, holds while you creep forward and builds when you don't.
+    const gain = metres - old, S = TD.save;
+    S.dry = run.finished ? 0 : fresh || gain >= course.length * T.windGain ? Math.floor(S.dry / 2) : gain > 0 ? S.dry : S.dry + 1;
+    const boostRecord = run.bestBoost > (S.bestBoost || 0), jumpRecord = run.bestJump > (S.bestJump || 0);
     S.bestBoost = Math.max(S.bestBoost || 0, run.bestBoost); S.bestJump = Math.max(S.bestJump || 0, run.bestJump);
     TD.save.coins += total; TD.save.runs++;
     if (run.finished) {

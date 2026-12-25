@@ -149,3 +149,13 @@ dialog{border-radius:0}dialog h2{font-size:38px;line-height:1}.acts button{borde
 #boost i{display:block;height:12px;margin-top:5px;border-radius:0;background:linear-gradient(90deg,var(--red) calc(var(--b,0)*100%),#3a173380 0)}
 #b-text{display:inline-block;background:var(--card);color:var(--ink);padding:2px 9px 4px}
 .full #boost{animation:beat .6s infinite}.full #b-text{background:var(--red);color:var(--card)}.full #boost i{background:var(--gold)}
+
+/* Live jump counter, under the shout-outs */
+#fly{position:absolute;left:50%;top:16%;transform:translateX(-50%);min-width:150px;padding:6px 16px 9px;white-space:nowrap;text-align:center;color:var(--card);background:#2c1c44d9;line-height:1;pointer-events:none}
+#fly[hidden]{display:none}#say.on+#fly{visibility:hidden} /* shout-outs use the same spot */
+#fly b{display:block;font-weight:400;font-size:54px}#fly span{font-size:22px}
+#fly.gold b,#fly.gold span{color:var(--gold)}
+#card #r-tip{background:var(--teal);color:var(--card);padding:7px 12px;margin:0 0 10px}
+#logtext{width:100%;height:120px;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+.mid{max-width:190px}
+@media(max-height:640px){#card{padding:12px 20px}#card p{margin-bottom:6px}#card #r-tip{padding:4px 10px;margin-bottom:6px}#r-stats{margin-bottom:5px}dl{font-size:16px}dl div{padding:0}#r-total{margin:2px 0 6px}#again{min-height:52px}}

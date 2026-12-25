@@ -3,7 +3,8 @@
   const $ = id => document.getElementById(id), T = TD.T;
   const DT = 1 / 120;
   const state = { mode: 'ready', pull: 0, aim: 0, run: null, time: 0, shake: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
-  let course, spare = 0, last = 0, drag = null, fingers = new Map(), doneAt = 0, wasBest = 0, passedBest = false;
+  let course, spare = 0, last = 0, drag = null, fingers = new Map(), doneAt = 0, wasBest = 0, passedBest = false, flown = 0;
+  const pace = { ms: 0, n: 0, slow: 0, run: 0, late: 0, q: 1 }; // how smoothly this device draws
   const keys = {};
   const far = n => n >= 10000 ? (n / 1000).toFixed(1) + ' km' : Math.floor(n) + ' m';
   const money = n => n >= 1e12 ? (n / 1e12).toFixed(1) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n));
@@ -39,7 +40,7 @@
       : ridge < 0 ? `Best ${far(best)}. ${far(course.length - best)} to the finish`
       : `Best ${far(best)}. ${far(Math.ceil(course.ridges[ridge].s - best))} to ridge ${ridge + 1}`;
     $('wind').hidden = !wind && !TD.save.wild;
-    $('wind').textContent = TD.save.wild ? 'Just for fun. Runs here pay no coins' : `Tailwind: +${Math.round(wind * 100)}% speed until you beat your best`;
+    $('wind').textContent = TD.save.wild ? 'Just for fun. Runs here pay no coins' : `Tailwind: +${Math.round(wind * 100)}% speed while this hill is tough`;
     $('hint').textContent = TD.save.runs < 1 ? 'Pull down anywhere, then let go' : 'Pull down to launch';
   };
 
@@ -56,10 +57,12 @@
 
   const launch = () => {
     TD.sound.launch();
+    state.from = { pull: state.pull, wind: TD.wind(), levels: Object.assign({}, TD.save.levels) }; pace.run = pace.late = 0;
     wasBest = TD.records()[course.hillNumber] || 0;
     state.run = TD.startRun(course, TD.windStats(), state.pull, -state.aim);
     $('bestmark').style.bottom = wasBest / course.length * 100 + '%';
     $('bestmark').hidden = !wasBest;
+    longest = TD.save.wild ? 0 : TD.save.bestJump || 0;
     passedBest = false; spare = 0; show('run');
     const tips = ['Hold Tuck up a jump, let go at the lip', 'Let go in the air to float further', 'Boost refills fast, so use it often', 'Blue ice is fast but slippery', 'Try boosting off a jump'];
     const learn = TD.save.tips, thumbs = matchMedia('(pointer: coarse)').matches;
@@ -70,8 +73,13 @@
     else if (!TD.save.tips.pop) { TD.save.tips.pop = 1; say('Hold on a jump, let go at the lip', 'tip'); }
   };
 
-  const finish = () => {
-    const p = TD.payout(state.run, course);
+  const record = (end, paid, tip) => TD.logRun(state.run, course, Object.assign({ end, paid, tip,
+    fps: pace.run ? Math.round(pace.run / state.run.time) : 0, slow: pace.run ? Math.round(100 * pace.late / pace.run) : 0 }, state.from));
+  const finish = quit => {
+    const p = TD.payout(state.run, course), tip = p.finished || quit || TD.save.wild ? null : TD.coach(state.run);
+    record(quit ? 'quit' : p.finished ? 'finish' : 'stop', p.total, tip && tip.id);
+    $('r-tip').hidden = !tip; $('r-tip').textContent = tip ? tip.text : '';
+    $('fly').hidden = true;
     $('r-title').textContent = p.wild ? (p.finished ? 'All the way down' : p.record ? 'New best' : 'Wild ride') : p.finished ? `Hill ${course.hillNumber} done` : p.fresh ? 'Over the ridge' : p.record ? 'New best' : 'Nice run';
     $('r-dist').textContent = far(p.metres);
     if (p.metres > wasBest && !p.finished) TD.view.plantFlag(p.metres, state.run.x);
@@ -88,7 +96,7 @@
     if (p.finished || p.fresh || p.record) TD.sound.good();
   };
 
-  let sayTimer;
+  let sayTimer, longest = 0;
   const say = (text, kind = '') => {
     const e = $('say'); e.textContent = text; e.className = ''; void e.offsetWidth; e.className = 'on ' + kind;
     clearTimeout(sayTimer); sayTimer = setTimeout(() => { e.className = ''; }, kind === 'tip' ? 3200 : 1100);
@@ -109,7 +117,10 @@
       const big = Math.min(1, e.jump / 400);
       TD.view.burst(r.s, r.x, r.y, 12 + 30 * big, 1 + big, e.jump > 250); state.shake = Math.max(state.shake, .2 + .5 * big);
       if (e.jump > 250) TD.sound.smooth(e.jump / 200);
-      if (e.air > 1) say(`${far(e.jump)} jump`, e.jump > 200 ? 'big' : '');
+      flown = 0;
+      if (!TD.save.wild && e.jump > longest && longest > 0 && e.jump > 60) say(`Longest jump! ${far(e.jump)}`, 'big');
+      else if (e.air > 1) say(`${far(e.jump)} jump`, e.jump > 200 ? 'big' : '');
+      longest = Math.max(longest, e.jump);
     },
     ridge(e) { if (course.ridges[e.number - 1].s >= wasBest) { say(`Ridge ${e.number} cleared!`, 'big'); TD.sound.good(); } }
   };
@@ -238,7 +249,7 @@
   $('tenx').addEventListener('click', () => { TD.save.tenX = !TD.save.tenX; TD.store(); drawShop(); });
   $('again').addEventListener('click', () => { if (state.time - doneAt > .5) ready(); }); // ignore a thumb still pumping
   pads.addEventListener('mousedown', e => e.preventDefault()); // keep the keyboard on the game
-  $('quit').addEventListener('click', () => { if (state.mode === 'run') { state.run.over = true; finish(); } });
+  $('quit').addEventListener('click', () => { if (state.mode === 'run') { state.run.over = true; finish(true); } });
   const muteLabel = () => { $('mute').textContent = TD.save.mute ? 'Sound off' : 'Sound on'; };
   $('mute').addEventListener('click', () => { TD.save.mute = !TD.save.mute; TD.store(); muteLabel(); });
 
@@ -247,7 +258,7 @@
     $('sliders').innerHTML = TD.sliders.map(([k, name, lo, hi, step]) =>
       `<label for="t-${k}">${name}<output id="o-${k}">${T[k]}</output></label><input type="range" id="t-${k}" min="${lo}" max="${hi}" step="${step}" value="${T[k]}">`).join('');
   };
-  $('tune').addEventListener('click', () => { drawPanel(); $('copied').textContent = ''; $('panel').showModal(); });
+  $('tune').addEventListener('click', () => { drawPanel(); $('copied').textContent = $('logdone').textContent = ''; $('logtext').hidden = true; $('logged').textContent = TD.logSummary(); $('panel').showModal(); });
   $('sliders').addEventListener('input', e => {
     const k = e.target.id.slice(2), v = +e.target.value;
     T[k] = v; $('o-' + k).textContent = v;
@@ -264,6 +275,19 @@
     try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied. Paste it into the project chat.'; }
     catch { $('copied').textContent = text; }
   });
+  $('copylog').addEventListener('click', async () => {
+    const text = TD.logText();
+    try { await navigator.clipboard.writeText(text); $('logdone').textContent = 'Copied. Paste it into the project chat.'; }
+    catch { const t = $('logtext'); t.hidden = false; t.value = text; t.focus(); t.select(); $('logdone').textContent = 'Select the text below and copy it.'; }
+  });
+  let sureLog = 0;
+  $('clearlog').addEventListener('click', () => {
+    if (Date.now() - sureLog > 3000) { sureLog = Date.now(); $('clearlog').textContent = 'Tap again to clear'; setTimeout(() => { $('clearlog').textContent = 'Clear log'; }, 3000); return; }
+    sureLog = 0; TD.clearLog(); $('logged').textContent = TD.logSummary();
+  });
+  // Closing the page in the middle of a run still leaves a record of it
+  addEventListener('pagehide', () => { if (state.mode === 'run' && state.run && !state.run.over && !state.left) { state.left = true; record('left', 0); } });
+  addEventListener('pageshow', () => { state.left = false; });
   let sure = 0;
   $('wipe').addEventListener('click', () => {
     if (Date.now() - sure > 3000) { sure = Date.now(); $('wipe').textContent = 'Tap again to erase'; setTimeout(() => { $('wipe').textContent = 'Start over'; }, 3000); return; }
@@ -297,6 +321,10 @@
         pads.style.setProperty('--b', r.boosting > 0 ? r.boosting / T.boostTime : r.boost);
         pads.classList.toggle('full', r.boost >= 1);
         $('b-text').textContent = r.boost >= 1 ? 'Double tap' : 'Boost';
+        // Count the metres while you're up there. It turns gold when the jump beats your longest.
+        flown = r.inAir ? r.s - r.leftAt : 0;
+        $('fly').hidden = flown < 80;
+        if (flown >= 80) { $('fly').firstChild.textContent = far(flown); $('fly').lastChild.textContent = longest && flown > longest ? 'longest jump yet' : `${far(r.y - course.hill(r.s))} up`; $('fly').className = 'num' + (longest && flown > longest ? ' gold' : ''); }
         for (const s of sides) s.querySelector('.tuck').classList.toggle('on', r.tuck);
       }
       if (wasBest && !passedBest && r.s > wasBest && !r.over) { passedBest = true; say('New best!', 'big'); TD.sound.good(); }
@@ -307,8 +335,16 @@
     TD.sound.wind(state.mode === 'run' ? r.v : 0);
     TD.view.draw(state, dt);
   };
+  let before = 0;
   const loop = now => {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    const ms = now - before; before = now;
+    if (!TD.paused && state.mode === 'run' && ms > 0 && ms < 500) {
+      pace.run++; if (ms > 34) pace.late++;
+      // Too slow for two seconds on average: draw a little less sharply
+      pace.ms += ms; pace.n++;
+      if (pace.ms > 2000) { if (pace.ms / pace.n > 24 && pace.q > .5) TD.view.quality(pace.q *= .8); pace.ms = pace.n = 0; }
+    }
     if (!TD.paused) advance(dt);
     requestAnimationFrame(loop);
   };
@@ -320,7 +356,7 @@
     try { TD.view.init(canvas); } catch { $('loading').textContent = 'This browser could not start 3D graphics.'; return; }
     muteLabel(); ready(); $('loading').remove();
     if (TD.fromUndone) $('undone').showModal();
-    if (document.fonts) document.fonts.load('58px "Lilita One"').then(() => { if (state.mode === 'ready' && !drag) ready(true); }).catch(() => {});
+    if (document.fonts) document.fonts.load('74px "League Gothic"').then(() => { if (state.mode === 'ready' && !drag) ready(true); }).catch(() => {});
     requestAnimationFrame(loop);
   };
   const hot = window.claude && window.claude.hot;

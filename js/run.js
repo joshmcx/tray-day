@@ -23,7 +23,7 @@
     const run = {
       s: 0, x: 0, y: course.ground(0, 0), v: stats.launch * pull, vy: 0, vx: 0,
       stats, targetX: aim, tuck: false, inAir: false, air: 0, totalAir: 0, boost: T.boostAtStart, boosting: 0, power: 1, bestBoost: 0, bestAir: 0, bestJump: 0, leftAt: 0, surface: 'snow', dazed: 0, held: 0, sinceRelease: 9, popped: true, pops: 0, high: 0,
-      coins: 0, ridges: 0, crashes: 0, nearMisses: 0, topSpeed: 0, time: 0, slow: 0,
+      coins: 0, ridges: 0, crashes: 0, nearMisses: 0, boosts: 0, perfectBoosts: 0, perfectPops: 0, jumps: 0, tuckAir: 0, tuckSnow: 0, boostFull: 0, topSpeed: 0, time: 0, slow: 0,
       over: false, finished: false, events: [], first: 0
     };
     const taken = new Set(), ease = course.ease;
@@ -49,7 +49,7 @@
       run.power = stats.boostPower * (perfect ? T.boostPerfect : run.surface === 'ice' ? T.boostOnIce : run.surface === 'powder' ? T.boostInPowder : 1);
       const gain = Math.round(TD.coast(course, run, true) - TD.coast(course, run, false));
       run.boost = 0; run.boosting = T.boostTime;
-      run.bestBoost = Math.max(run.bestBoost, gain);
+      run.bestBoost = Math.max(run.bestBoost, gain); run.boosts++; if (perfect) run.perfectBoosts++;
       emit('boost', { gain, perfect, surface: run.surface });
     };
 
@@ -58,6 +58,8 @@
       run.time += dt;
       run.dazed = Math.max(0, run.dazed - dt);
       run.sinceRelease += dt;
+      if (run.boost >= 1) run.boostFull += dt;
+      if (run.tuck) run[run.inAir ? 'tuckAir' : 'tuckSnow'] += dt;
       if (run.tuck) run.held += dt;
       else if (run.held > 0) { if (run.held >= T.popTuck) run.sinceRelease = 0; run.held = 0; } // a quick tap doesn't spoil a pop
       run.surface = run.inAir ? 'air' : course.surface(run.s, run.x);
@@ -84,7 +86,8 @@
       if (!run.inAir) {
         // Huge jumps carry you up, so you leave the lip as fast as you arrived
         const lifted = course.ramps.some(q => q.huge && run.s >= q.s && run.s <= q.s + q.len && Math.abs(run.x - q.x) < q.half);
-        if (!lifted) push -= gravity * slope + stats.friction * sticky * rub + T.carveDrag * Math.abs(run.vx);
+        const climb = run.tuck && slope > 0 ? T.tuckClimb / T.tuckWeight : 1; // tucking uphill hurts, but less than it helps going down
+        if (!lifted) push -= gravity * climb * slope + stats.friction * sticky * rub + T.carveDrag * Math.abs(run.vx);
         if (Math.abs(run.x) > T.trackHalfWidth) push -= T.softSnow;
       }
       if (run.boosting > 0) { run.boosting -= dt; push += T.boostPush * run.power; }
@@ -98,6 +101,7 @@
         run.popped = true;
         const quality = 1 - 0.65 * Math.min(1, run.sinceRelease / T.popWindow);
         run.vy += T.popPower * quality; run.pops++;
+        if (quality > 0.72) run.perfectPops++;
         emit('pop', { perfect: quality > 0.72 });
       };
       if (run.inAir && !run.popped && run.air <= T.popLate && run.sinceRelease <= dt) pop();
@@ -114,6 +118,7 @@
           const jump = Math.round(run.s - run.leftAt);
           run.bestAir = Math.max(run.bestAir, run.air); run.bestJump = Math.max(run.bestJump, jump);
           if (run.air > 0.35) {
+            run.jumps++;
             emit('land', { air: run.air, jump });
             charge(run.air * T.boostPerAirSecond);
           }

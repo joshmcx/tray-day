@@ -9,6 +9,8 @@ Browser prototype of a sledding launcher. No build step: serve this folder (`npx
 - Easy start: hill 1 has lower ridges, fewer obstacles and softer crashes, fading out by `easyHills`. All numbers start with `easy` in tuning.
 - `js/run.js`: the physics and rules of one run. No drawing or page code.
 - `js/economy.js`: coins, upgrades, prices, tailwind, save file.
+- `js/log.js`: the play log and the advice on the results card. One row per run, kept in this browser only, the last 300. "Copy play log" in Tune copies the last 150 as comma-separated text. Nothing is sent anywhere.
+- Prices: `priceGrowth` for the first `priceEase` levels, then `priceGrowthLate`.
 - `js/view.js`: 3D drawing with three.js r128. `js/sound.js`: made-up sound effects.
 - Controls: a Tuck pad under each thumb, drag anywhere to steer, double tap anywhere to boost. Finger rules are in the touch section of main.
 - Testing: the "10x coins" switch on the start screen multiplies every payout (`tenX` in the save). Take it out before release.

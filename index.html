@@ -29,6 +29,7 @@
 <section class="ui" id="hud">
   <div class="row"><span class="pill num"><span class="coin"></span><span id="got">0</span></span><span id="dist" class="num">0 m</span><button class="small" id="quit">End</button></div>
   <div id="say" role="status"></div>
+  <div id="fly" class="num" aria-hidden="true" hidden><b></b><span></span></div>
   <div id="progress"><div id="fill"></div><div id="marks"></div><span id="bestmark">Best</span></div>
   <div id="speed" class="pill num"><span id="mph">0</span> mph</div>
   <div id="pads" class="num">
@@ -39,7 +40,7 @@
 </section>
 
 <section class="ui" id="result">
-  <div id="card"><h2 id="r-title"></h2><div id="r-dist" class="num"></div><p id="r-note"></p><div id="r-stats"></div><dl id="r-lines"></dl><div class="num" id="r-total"></div><button id="again">Again</button></div>
+  <div id="card"><h2 id="r-title"></h2><div id="r-dist" class="num"></div><p id="r-note"></p><p id="r-tip" hidden></p><div id="r-stats"></div><dl id="r-lines"></dl><div class="num" id="r-total"></div><button id="again">Again</button></div>
 </section>
 
 <dialog id="panel">
@@ -48,6 +49,11 @@
   <div id="sliders"></div>
   <div class="acts"><button id="defaults">Default numbers</button><button id="copy">Copy my changes</button><button id="mute">Sound on</button><button id="wipe">Start over</button><button id="close" style="grid-column:1/-1">Done</button></div>
   <p id="copied" role="status"></p>
+  <h2>Play log</h2>
+  <p id="logged"></p>
+  <div class="acts"><button id="copylog">Copy play log</button><button id="clearlog">Clear log</button></div>
+  <p id="logdone" role="status"></p>
+  <textarea id="logtext" readonly hidden aria-label="Play log text"></textarea>
 </dialog>
 
 <dialog id="undone">
@@ -62,6 +68,7 @@
 <script src="js/course.js"></script>
 <script src="js/run.js"></script>
 <script src="js/economy.js"></script>
+<script src="js/log.js"></script>
 <script src="js/view.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/main.js"></script>

@@ -27,6 +27,7 @@ TD.defaults = {
   // Tucking. Thumb down = tuck: heavy, so you gain more going down, lose more
   // going up and drop out of the air sooner. Thumb up = light and floaty.
   tuckWeight: 2.2,
+  tuckClimb: 1.2,         // the same, going up a slope
   upWeight: 0.42,
 
   // Pop: let go of a tuck right at a takeoff to spring higher.
@@ -36,8 +37,8 @@ TD.defaults = {
   popTuck: 0.2,           // you must have been tucked for at least this long
 
   // Sky: it starts to darken this many metres up, and is full night with stars at skyFull
-  skyFrom: 40,
-  skyFull: 220,
+  skyFrom: 30,
+  skyFull: 150,
 
   // Steering
   steerResponse: 7.5,       // how quickly the sled chases your thumb
@@ -90,10 +91,10 @@ TD.defaults = {
   boostInPowder: 0.4,
 
   // Tailwind: help that builds up when a player is stuck.
-  windGain: 30,            // a run must beat the best by this many metres to count as progress
+  windGain: 0.04,          // progress is a new ridge, or beating your best by this share of the hill
   windAfter: 2,           // runs without progress before the wind starts
-  windStep: 0.1,         // launch speed added, and friction removed, by each further run
-  windMax: 0.6,
+  windStep: 0.15,         // launch speed added, and friction removed, by each further run
+  windMax: 0.8,
 
   // New types: every few levels an upgrade becomes a new type with a bigger jump
   levelsPerType: 5,
@@ -111,10 +112,13 @@ TD.defaults = {
   coinValue: 1,
   metresPerCoin: 45,       // distance pay
   airCoinsPerSecond: 5,
+  jumpBonus: 0.1,         // coins for each metre you add to your longest jump
 
   incomePerLevel: 0.2,
   priceStart: 20,
-  priceGrowth: 1.19,
+  priceGrowth: 1.26,      // each level costs this many times the last one
+  priceEase: 18,          // from this level on, prices climb more slowly:
+  priceGrowthLate: 1.23,
   finishBonus: 150,       // multiplied by the hill number
 
   // Hills
@@ -126,7 +130,7 @@ TD.defaults = {
 // Wild ride: a just-for-fun mode, built from settings that were a hit in playtesting.
 // It replaces the numbers above and keeps its own records.
 TD.wild = {
-  launchSpeed: 45, friction: 9, gravity: 45, tuckWeight: 2.5, upWeight: 0.3, slope: 0.25, bumps: 0, ridges: 0,
+  launchSpeed: 45, friction: 9, gravity: 45, tuckWeight: 2.5, tuckClimb: 2.5, upWeight: 0.3, slope: 0.25, bumps: 0, ridges: 0,
   swell: 0, hugeJumpHeight: 0, hillLength: 5000, hillLengthGrowth: 1500, hillFriction: 0.22, easyHills: 0, boostPerSecond: 0.02, boostPerAirSecond: 0.3, thumbScale: 32, steerSpeed: 14, sideGrip: 80, airSteer: 0.6, airGrip: 0.6, carveDrag: 0.6, iceGrip: 1, popPower: 12, bigJumpHeight: 7,
   obstacles: 0, crashKeep: 1, boostPush: 10
 };
